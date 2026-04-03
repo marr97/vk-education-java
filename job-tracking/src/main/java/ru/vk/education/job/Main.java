@@ -1,43 +1,73 @@
 package ru.vk.education.job;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.*;
 
 public class Main {
 
     static List<User> users = new ArrayList<>();
     static List<Vacancy> vacancies = new ArrayList<>();
+    private static final FileService fileService = new FileService("history.txt");
 
-    public static void main(String[] args) {
-        Scanner input = new Scanner(System.in);
+    public static void main(String[] args) throws IOException {
 
-        while (input.hasNext()) {
-            String inputLine = input.nextLine();
-            Scanner line = new Scanner(inputLine);
-            line.useDelimiter("[ ,=]+|--");
+            List<String> savedCommands = fileService.getCommands();
 
-            String command = line.next();
+            for (String savedCommand : savedCommands) {
+                Scanner line = new Scanner(savedCommand);
 
-            switch (command) {
-                case "user":
-                    addUser(line);
-                    break;
-                case "user-list":
-                    printUsers();
-                    break;
-                case "job":
-                    addVacancy(line);
-                    break;
-                case "job-list":
-                    printVacancies();
-                    break;
-                case "suggest":
-                    suggest(line);
-                    break;
-                case "exit":
-                    System.exit(0);
+                line.useDelimiter("[ ,=]+|--");
+
+                String command = line.next();
+
+                switch (command) {
+                    case "user":
+                        addUser(line);
+                        break;
+                    case "job":
+                        addVacancy(line);
+                        break;
+                }
             }
-        }
 
+            Scanner input = new Scanner(System.in);
+
+            while (input.hasNext()) {
+                String inputLine = input.nextLine();
+                Scanner line = new Scanner(inputLine);
+
+                line.useDelimiter("[ ,=]+|--");
+
+                String command = line.next();
+
+                switch (command) {
+                    case "user":
+                        addUser(line);
+                        break;
+                    case "user-list":
+                        printUsers();
+                        break;
+                    case "job":
+                        addVacancy(line);
+                        break;
+                    case "job-list":
+                        printVacancies();
+                        break;
+                    case "suggest":
+                        suggest(line);
+                        break;
+                    case "history":
+                        printHistory();
+                        break;
+                    case "exit":
+                        System.exit(0);
+                }
+
+                fileService.saveCommand(inputLine);
+            }
     }
 
     public static void addUser(Scanner line) {
@@ -143,4 +173,13 @@ public class Main {
         topVacancies
                 .forEach(System.out::println);
     }
+
+    public static void printHistory() throws IOException {
+        List<String> commandList = fileService.getCommands();
+        for (String command: commandList) {
+            System.out.println(command);
+        }
+    }
+
+
 }
