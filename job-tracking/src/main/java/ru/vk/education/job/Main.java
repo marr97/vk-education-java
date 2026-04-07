@@ -1,10 +1,9 @@
 package ru.vk.education.job;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class Main {
 
@@ -61,6 +60,9 @@ public class Main {
                         break;
                     case "history":
                         printHistory();
+                        break;
+                    case "stat":
+                        printStat(line);
                         break;
                     case "exit":
                         System.exit(0);
@@ -163,8 +165,8 @@ public class Main {
 
         List<Vacancy> topVacancies = vacancies.stream()
                 .sorted((job1, job2) -> {
-                            double score1 = new Match(userMatch, job1).countMatch();
-                            double score2 = new Match(userMatch, job2).countMatch();
+                            double score1 = new Match(userMatch, job1).countUserVacancyMatch();
+                            double score2 = new Match(userMatch, job2).countUserVacancyMatch();
                             return Double.compare(score2, score1);
                         }
                 )
@@ -178,6 +180,61 @@ public class Main {
         List<String> commandList = fileService.getCommands();
         for (String command: commandList) {
             System.out.println(command);
+        }
+    }
+
+    public static void printStat(Scanner line) {
+        while (line.hasNext()) {
+            String token = line.next();
+
+            switch (token) {
+                case "exp" -> {
+                    int N = line.nextInt();
+                    List<Vacancy> vacanciesExp = new ArrayList<>();
+
+                    vacanciesExp = vacancies.stream()
+                            .filter(obj -> obj.getExp() >= N)
+                            .toList();
+
+                    vacanciesExp.stream()
+                            .sorted(Comparator.comparing(Vacancy::getName))
+                            .forEach(System.out::println);
+
+                }
+                case "match" -> {
+                    int N = line.nextInt();
+                    List<User> usersMatch = new ArrayList<>();
+
+                    users.stream()
+                            .filter(user -> {
+                                long matchingVacanciesCount = vacancies.stream()
+                                                .filter(vacancy -> new Match(user, vacancy).countUserVacancyMatch() > 0)
+                                                .count();
+                                return matchingVacanciesCount >= N;
+                            })
+                            .sorted(Comparator.comparing(User::getName))
+                            .forEach(System.out::println);
+
+                }
+                case "top-skills" -> {
+                    int N = line.nextInt();
+                    List<String> topSkills = new ArrayList<>();
+
+                    topSkills = users.stream()
+                            .flatMap(user -> user.getSkills().stream())
+                            .collect(Collectors.groupingBy(v -> v, Collectors.counting()))
+                            .entrySet().stream()
+                            .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                            .limit(N)
+                            .map(Map.Entry::getKey)
+                            .toList();
+
+                    topSkills.stream()
+                            .sorted()
+                            .forEach(System.out::println);
+
+                }
+            }
         }
     }
 

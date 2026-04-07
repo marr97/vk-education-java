@@ -2,7 +2,6 @@ package ru.vk.education.job;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.TreeSet;
 
 public class Match {
     private final User user;
@@ -13,7 +12,7 @@ public class Match {
         this.vacancy = vacancy;
     }
 
-    public long countMatch() {
+    public long countUserVacancyMatch() {
         long matchDegree = 0;
         Set<String> userSkillSet = new HashSet<>(user.getSkills());
         matchDegree = vacancy.getTags().stream().filter(userSkillSet::contains).count();
@@ -24,4 +23,5 @@ public class Match {
 
         return matchDegree;
     }
+
 }
