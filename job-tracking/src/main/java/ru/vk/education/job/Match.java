@@ -12,13 +12,13 @@ public class Match {
         this.vacancy = vacancy;
     }
 
-    public long countUserVacancyMatch() {
-        long matchDegree = 0;
+    public double countUserVacancyMatch() {
+        double matchDegree = 0;
         Set<String> userSkillSet = new HashSet<>(user.getSkills());
         matchDegree = vacancy.getTags().stream().filter(userSkillSet::contains).count();
 
         if (user.getExp() < vacancy.getExp()) {
-            matchDegree /= 2;
+            matchDegree /= 2.0;
         }
 
         return matchDegree;

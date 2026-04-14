@@ -2,74 +2,93 @@ package ru.vk.education.job;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.concurrent.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class Main {
 
-    static List<User> users = new ArrayList<>();
-    static List<Vacancy> vacancies = new ArrayList<>();
+    static List<User> users = new CopyOnWriteArrayList<>();
+    static List<Vacancy> vacancies = new CopyOnWriteArrayList<>();
     private static final FileService fileService = new FileService("history.txt");
 
     public static void main(String[] args) throws IOException {
 
-            List<String> savedCommands = fileService.getCommands();
+        List<String> savedCommands = fileService.getCommands();
 
-            for (String savedCommand : savedCommands) {
-                Scanner line = new Scanner(savedCommand);
+        for (String savedCommand : savedCommands) {
+            Scanner line = new Scanner(savedCommand);
 
-                line.useDelimiter("[ ,=]+|--");
+            line.useDelimiter("[ ,=]+|--");
 
-                String command = line.next();
+            String command = line.next();
 
-                switch (command) {
-                    case "user":
-                        addUser(line);
-                        break;
-                    case "job":
-                        addVacancy(line);
-                        break;
-                }
+            switch (command) {
+                case "user":
+                    addUser(line);
+                    break;
+                case "job":
+                    addVacancy(line);
+                    break;
+            }
+        }
+
+        ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
+        JobFinder jobFinder = new JobFinder(users, vacancies);
+        executor.scheduleAtFixedRate(jobFinder, 0, 10, TimeUnit.SECONDS);
+
+        Scanner input = new Scanner(System.in);
+
+        while (input.hasNext()) {
+            String inputLine = input.nextLine();
+            Scanner line = new Scanner(inputLine);
+
+            line.useDelimiter("[ ,=]+|--");
+
+            String command = line.next();
+
+            switch (command) {
+                case "user":
+                    addUser(line);
+                    break;
+                case "user-list":
+                    printUsers();
+                    break;
+                case "job":
+                    addVacancy(line);
+                    break;
+                case "job-list":
+                    printVacancies();
+                    break;
+                case "suggest":
+                    suggest(line);
+                    break;
+                case "history":
+                    printHistory();
+                    break;
+                case "stat":
+                    printStat(line);
+                    break;
+                case "exit":
+                    executor.shutdown();
+                    try {
+                        if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+                            executor.shutdownNow();
+
+                            if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+                                System.err.println("Executor did not terminate.");
+                            }
+                        }
+
+                    } catch (InterruptedException e) {
+                        executor.shutdownNow();
+                        Thread.currentThread().interrupt();
+                    }
+                    System.exit(0);
             }
 
-            Scanner input = new Scanner(System.in);
-
-            while (input.hasNext()) {
-                String inputLine = input.nextLine();
-                Scanner line = new Scanner(inputLine);
-
-                line.useDelimiter("[ ,=]+|--");
-
-                String command = line.next();
-
-                switch (command) {
-                    case "user":
-                        addUser(line);
-                        break;
-                    case "user-list":
-                        printUsers();
-                        break;
-                    case "job":
-                        addVacancy(line);
-                        break;
-                    case "job-list":
-                        printVacancies();
-                        break;
-                    case "suggest":
-                        suggest(line);
-                        break;
-                    case "history":
-                        printHistory();
-                        break;
-                    case "stat":
-                        printStat(line);
-                        break;
-                    case "exit":
-                        System.exit(0);
-                }
-
-                fileService.saveCommand(inputLine);
-            }
+            fileService.saveCommand(inputLine);
+        }
     }
 
     public static void addUser(Scanner line) {
@@ -208,8 +227,8 @@ public class Main {
                     users.stream()
                             .filter(user -> {
                                 long matchingVacanciesCount = vacancies.stream()
-                                                .filter(vacancy -> new Match(user, vacancy).countUserVacancyMatch() > 0)
-                                                .count();
+                                        .filter(vacancy -> new Match(user, vacancy).countUserVacancyMatch() > 0)
+                                        .count();
                                 return matchingVacanciesCount >= N;
                             })
                             .sorted(Comparator.comparing(User::getName))
