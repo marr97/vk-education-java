@@ -1,4 +1,4 @@
-package ru.vk.education.job;
+package ru.vk.education.job.cli;
 
 import java.io.IOException;
 import java.nio.file.Files;
